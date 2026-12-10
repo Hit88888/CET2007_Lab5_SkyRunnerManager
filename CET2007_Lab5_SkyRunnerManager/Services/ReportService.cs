@@ -18,7 +18,9 @@ public class ReportService
     /// </summary>
     public static string EscapeCsv(string value)
     {
-        return value;   // TODO (Task 4)
+        if (value.Contains(",") || value.Contains("\"") || value.Contains("\n"))
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        return value;
     }
 
     /// <summary>
@@ -29,7 +31,22 @@ public class ReportService
         List<string> lines = new List<string>();
         lines.Add("Rank,Tag,Name,Tier,Points,Wins,Matches,Hours,Last match");
 
-        // TODO (Task 4): add one line per player
+        foreach (Player p in players)
+        {
+            string last = p.LastMatch.HasValue ? p.LastMatch.Value.ToString("yyyy-MM-dd") : "";
+            lines.Add(string.Join(",", new string[]
+            {
+        p.Rank.ToString(),
+        EscapeCsv(p.Tag),
+        EscapeCsv(p.Name),
+        p.Tier,
+        p.Points.ToString(),
+        p.Wins.ToString(),
+        p.Matches.ToString(),
+        p.HoursPlayed.ToString("0.0", CultureInfo.InvariantCulture),
+        last
+            }));
+        }
 
         return WriteFile("players_", ".csv", lines);
     }
