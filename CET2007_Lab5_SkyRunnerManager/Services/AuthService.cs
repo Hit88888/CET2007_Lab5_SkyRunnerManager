@@ -36,7 +36,23 @@ public class AuthService
     /// </summary>
     public User SignUp(string username, string displayName, string email, string password)
     {
-        return null;   // TODO (Task 2)
+        if (FindUser(username) != null)
+            throw new DuplicateUserException(username);
+
+        string salt = PasswordHasher.CreateSalt();
+        User user = new User();
+        user.Username = username;
+        user.DisplayName = displayName;
+        user.Email = email;
+        user.Role = users.Count == 0 ? "Admin" : "Staff";
+        user.Salt = salt;
+        user.PasswordHash = PasswordHasher.Hash(password, salt);
+        user.CreatedOn = DateTime.Now;
+
+        users.Add(user);
+        repository.Save(users);
+        Logger.GetInstance().Log("New account " + username + " (" + user.Role + ").");
+        return user;
     }
 
     /// <summary>
@@ -44,7 +60,15 @@ public class AuthService
     /// </summary>
     public User LogIn(string username, string password)
     {
-        return null;   // TODO (Task 2)
+        User user = FindUser(username);
+        if (user == null || !PasswordHasher.Verify(password, user.Salt, user.PasswordHash))
+        {
+            Logger.GetInstance().Log("Failed log in for " + username + ".");
+            return null;
+        }
+        user.LastLogin = DateTime.Now;
+        repository.Save(users);
+        return user;
     }
 
     // ------------------------------------------------------------ Profile
