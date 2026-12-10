@@ -24,7 +24,32 @@ public class BackupService
     /// </summary>
     public string CreateBackup()
     {
-        return null;   // TODO (Task 5)
+        Directory.CreateDirectory(backupFolder);
+        string name = "results_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".json";
+        string path = Path.Combine(backupFolder, name);
+        File.Copy(dataFile, path);
+        Logger.GetInstance().Log("Created backup " + path);
+        return path;
+    }
+
+    public bool Restore(string backupPath)
+    {
+        try
+        {
+            string json = File.ReadAllText(backupPath);
+            List<Player> check = JsonSerializer.Deserialize<List<Player>>(json);
+            if (check == null)
+                return false;
+        }
+        catch (JsonException ex)
+        {
+            Logger.GetInstance().Log("Backup refused (invalid JSON): " + ex.Message);
+            return false;
+        }
+
+        File.Copy(backupPath, dataFile, true);
+        Logger.GetInstance().Log("Restored from " + backupPath);
+        return true;
     }
 
     /// <summary>
